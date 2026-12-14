@@ -3,87 +3,518 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>全世界美術館足跡與展覽紀錄 | Global Museum Atlas</title>
-  
-  <!-- Tailwind CSS -->
+  <title>美術館足跡與觀展手札 | Global Museum Atlas</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Leaflet CSS & JS (世界地圖核心) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  
-  <!-- Google Fonts: Noto Serif TC & Noto Sans TC -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
-
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
   <style>
-    body {
-      font-family: 'Noto Sans TC', sans-serif;
-      background-color: #F8F7F4;
-      color: #1C1917;
-    }
-    h1, h2, h3, .serif {
-      font-family: 'Noto Serif TC', serif;
-    }
-    /* 確保地圖容器有明確高度 */
-    #map {
-      width: 100%;
-      height: 100%;
-      min-height: 450px;
-      z-index: 1;
-      background-color: #EAE7E1;
-    }
-    /* 畫廊極簡低飽和度底圖濾鏡 */
-    .gallery-tiles {
-      filter: grayscale(35%) contrast(96%) brightness(102%);
-    }
-    /* 自訂捲軸 */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #F1EFEA;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #D6D3CD;
-      border-radius: 3px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #A8A29E;
-    }
-    /* Leaflet Popup 美化 */
-    .leaflet-popup-content-wrapper {
-      border-radius: 12px;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-      padding: 0;
-      overflow: hidden;
-    }
-    .leaflet-popup-content {
-      margin: 0;
-      min-width: 220px;
-    }
+    body { font-family: 'Noto Sans TC', sans-serif; background-color: #F8F7F4; color: #1C1917; }
+    h1, h2, h3, .serif { font-family: 'Noto Serif TC', serif; }
+    #map { width: 100%; height: 100%; min-height: 450px; z-index: 1; background-color: #EAE7E1; }
+    .gallery-tiles { filter: grayscale(35%) contrast(96%) brightness(102%); }
+    .leaflet-popup-content-wrapper { border-radius: 12px; padding: 0; overflow: hidden; }
+    .leaflet-popup-content { margin: 0; min-width: 220px; }
   </style>
 </head>
 <body class="h-screen flex flex-col overflow-hidden">
 
-  <!-- 頂部導覽列與統計數據 -->
+  <!-- 頂部導覽列 -->
   <header class="bg-white border-b border-stone-200 px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3 z-20 shadow-sm">
     <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-lg bg-stone-900 text-stone-50 flex items-center justify-center font-bold serif text-lg shadow-sm">
-        M
-      </div>
+      <div class="w-9 h-9 rounded-lg bg-stone-900 text-stone-50 flex items-center justify-center font-bold serif text-lg">M</div>
       <div>
-        <h1 class="text-lg md:text-xl font-bold tracking-wide text-stone-900 leading-tight">美術館足跡與觀展手札</h1>
+        <h1 class="text-lg md:text-xl font-bold text-stone-900 leading-tight">美術館足跡與觀展手札</h1>
         <p class="text-xs text-stone-500 hidden sm:block">Global Museum Atlas & Exhibition Archive</p>
       </div>
     </div>
 
-    <!-- 統計數據徽章 -->
     <div class="flex items-center gap-2 md:gap-4 text-xs md:text-sm">
       <div class="bg-stone-100 px-3 py-1.5 rounded-full flex items-center gap-1.5">
         <span class="text-stone-500">總收錄</span>
         <span id="stat-total" class="font-bold text-stone-900">0</span>
       </div>
-      <div class="bg-teal-50 text-teal-8
+      <div class="bg-teal-50 text-teal-800 border border-teal-200 px-3 py-1.5 rounded-full flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-teal-600"></span>
+        <span>已去過</span>
+        <span id="stat-visited" class="font-bold">0</span>
+      </div>
+      <div class="bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-full flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+        <span>想去清單</span>
+        <span id="stat-wishlist" class="font-bold">0</span>
+      </div>
+      <div class="bg-stone-100 px-3 py-1.5 rounded-full hidden md:flex items-center gap-1.5">
+        <span class="text-stone-500">展覽筆記</span>
+        <span id="stat-exhibitions" class="font-bold text-stone-900">0</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button onclick="openAddModal()" class="bg-stone-900 hover:bg-stone-800 text-white text-xs md:text-sm font-medium px-3.5 py-2 rounded-lg transition">
+        ＋ 新增美術館
+      </button>
+      <div class="relative">
+        <button onclick="toggleDataMenu()" class="bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 text-xs md:text-sm font-medium px-3 py-2 rounded-lg transition">
+          資料備份
+        </button>
+        <div id="data-menu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-stone-200 py-1.5 z-50 text-sm">
+          <button onclick="exportData()" class="w-full text-left px-4 py-2 hover:bg-stone-50 text-stone-700">↓ 匯出備份 (JSON)</button>
+          <label class="block w-full text-left px-4 py-2 hover:bg-stone-50 text-stone-700 cursor-pointer">
+            ↑ 匯入備份檔
+            <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
+          </label>
+          <div class="border-t border-stone-100 my-1"></div>
+          <button onclick="resetDemoData()" class="w-full text-left px-4 py-2 hover:bg-red-50 text-red-600 text-xs">重設為預設範例資料</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+    <aside class="w-full md:w-96 lg:w-[420px] bg-white border-r border-stone-200 flex flex-col h-1/2 md:h-full z-10 order-2 md:order-1">
+      <div class="p-3.5 border-b border-stone-200 space-y-2.5 bg-stone-50/50">
+        <input type="text" id="search-input" oninput="renderMuseumList()" placeholder="搜尋美術館、城市、國家或展覽名稱..." class="w-full px-3.5 py-2 bg-white border border-stone-300 rounded-lg text-sm focus:outline-none focus:border-stone-800" />
+        <div class="flex gap-1.5">
+          <button onclick="setFilter('all')" id="filter-all" class="flex-1 py-1.5 text-xs font-medium rounded-md bg-stone-900 text-white">全部</button>
+          <button onclick="setFilter('visited')" id="filter-visited" class="flex-1 py-1.5 text-xs font-medium rounded-md bg-white text-stone-600 border border-stone-200">✓ 已去過</button>
+          <button onclick="setFilter('wishlist')" id="filter-wishlist" class="flex-1 py-1.5 text-xs font-medium rounded-md bg-white text-stone-600 border border-stone-200">★ 想去清單</button>
+        </div>
+      </div>
+      <div id="museum-list" class="flex-1 overflow-y-auto p-3.5 space-y-3"></div>
+    </aside>
+
+    <section class="flex-1 relative h-1/2 md:h-full order-1 md:order-2">
+      <div id="map"></div>
+      <div id="pick-mode-banner" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-[1000] bg-stone-900 text-white px-4 py-2.5 rounded-full shadow-xl flex items-center gap-3 text-sm">
+        <span class="text-amber-400">●</span>
+        <span>請直接在地圖上點擊美術館所在位置</span>
+        <button onclick="cancelPickMode()" class="text-xs bg-stone-700 px-2.5 py-1 rounded-full">取消</button>
+      </div>
+      <div class="absolute bottom-5 left-4 z-[999] bg-white/95 border border-stone-200 rounded-xl p-3 shadow-md text-xs space-y-2">
+        <div class="font-bold text-stone-700">地圖圖例</div>
+        <div class="flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-teal-600 text-white flex items-center justify-center text-[10px] font-bold">✓</span>
+          <span class="text-stone-600">已造訪美術館</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center text-[10px] font-bold">★</span>
+          <span class="text-stone-600">想去清單</span>
+        </div>
+        <button onclick="fitAllMarkers()" class="w-full py-1.5 px-2 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-md font-medium">🌍 縮放至全球全覽</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 彈窗 1：詳情與展覽筆記 -->
+  <div id="detail-modal" class="hidden fixed inset-0 bg-stone-900/50 z-[2000] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-5 border-b border-stone-200 flex items-start justify-between gap-4 bg-stone-50">
+        <div>
+          <div class="text-xs text-stone-500 mb-1"><span id="detail-location"></span> • <span id="detail-coords" class="font-mono"></span></div>
+          <h2 id="detail-name" class="text-xl font-bold text-stone-900"></h2>
+        </div>
+        <button onclick="closeDetailModal()" class="text-stone-400 hover:text-stone-700 text-xl">✕</button>
+      </div>
+      <div class="px-5 py-3 bg-white border-b border-stone-100 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-stone-500">造訪狀態：</span>
+          <button id="detail-status-btn" onclick="toggleCurrentMuseumStatus()" class="px-3.5 py-1.5 rounded-full text-xs font-bold"></button>
+        </div>
+        <button onclick="deleteCurrentMuseum()" class="text-xs text-red-500 hover:underline">刪除此美術館</button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-5 space-y-5">
+        <div class="bg-stone-50 border border-stone-200 rounded-xl p-4 space-y-3">
+          <h3 class="text-sm font-bold text-stone-800">＋ 新增去過的展覽與摘要</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input type="text" id="ex-title" placeholder="展覽名稱" class="sm:col-span-2 px-3 py-2 bg-white border border-stone-300 rounded-lg text-sm" />
+            <input type="date" id="ex-date" class="px-3 py-2 bg-white border border-stone-300 rounded-lg text-sm text-stone-600" />
+          </div>
+          <textarea id="ex-summary" rows="3" placeholder="寫下展覽摘要、印象深刻的作品或觀展心得..." class="w-full px-3 py-2 bg-white border border-stone-300 rounded-lg text-sm"></textarea>
+          <div class="flex justify-end">
+            <button onclick="addExhibition()" class="bg-stone-900 text-white text-xs font-medium px-4 py-2 rounded-lg">儲存展覽紀錄</button>
+          </div>
+        </div>
+        <div>
+          <div class="flex justify-between mb-3">
+            <h3 class="text-sm font-bold text-stone-800">觀展歷史紀錄</h3>
+            <span id="detail-ex-count" class="text-xs text-stone-500"></span>
+          </div>
+          <div id="exhibition-list" class="space-y-3"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗 2：新增美術館 -->
+  <div id="add-modal" class="hidden fixed inset-0 bg-stone-900/50 z-[2000] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+      <div class="p-5 border-b border-stone-200 flex items-center justify-between bg-stone-50">
+        <h2 class="text-lg font-bold text-stone-900">新增美術館到地圖</h2>
+        <button onclick="closeAddModal()" class="text-stone-400 hover:text-stone-700 text-xl">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs text-stone-500 mb-1">快速帶入世界知名美術館（選填）</label>
+          <select id="preset-select" onchange="applyPreset()" class="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-lg text-sm">
+            <option value="">-- 選擇預設美術館自動填入座標 --</option>
+            <option value="臺中綠美圖|台灣|台中|24.1825|120.6548">臺中綠美圖 Taichung Green Museumbrary (台中)</option>
+            <option value="國立臺灣美術館|台灣|台中|24.1411|120.6631">國立臺灣美術館 NTMoFA (台中)</option>
+            <option value="臺北市立美術館|台灣|台北|25.0724|121.5248">臺北市立美術館 TFAM (台北)</option>
+            <option value="臺南市美術館 2館|台灣|台南|22.9903|120.2007">臺南市美術館 2館 (台南)</option>
+            <option value="高雄市立美術館|台灣|高雄|22.6562|120.2865">高雄市立美術館 KMFA (高雄)</option>
+            <option value="金澤21世紀美術館|日本|金澤|36.5608|136.6582">金澤21世紀美術館 (日本金澤)</option>
+            <option value="森美術館|日本|東京|35.6605|139.7292">森美術館 Mori Art Museum (東京)</option>
+            <option value="地中美術館|日本|香川|34.4593|133.9862">地中美術館 Chichu Art Museum (直島)</option>
+            <option value="羅浮宮|法國|巴黎|48.8606|2.3376">羅浮宮 Louvre Museum (巴黎)</option>
+            <option value="奧賽美術館|法國|巴黎|48.8600|2.3266">奧賽美術館 Musée d'Orsay (巴黎)</option>
+            <option value="現代藝術博物館 MoMA|美國|紐約|40.7614|-73.9776">現代藝術博物館 MoMA (紐約)</option>
+            <option value="泰特現代藝術館|英國|倫敦|51.5076|-0.0994">泰特現代藝術館 Tate Modern (倫敦)</option>
+            <option value="烏菲茲美術館|義大利|佛羅倫斯|43.7678|11.2553">烏菲茲美術館 Uffizi Gallery (佛羅倫斯)</option>
+            <option value="普拉多博物館|西班牙|馬德里|40.4138|-3.6921">普拉多博物館 Museo del Prado (馬德里)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">美術館名稱 *</label>
+          <input type="text" id="add-name" placeholder="例如：臺北市立美術館" class="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1">國家 *</label>
+            <input type="text" id="add-country" placeholder="例如：台灣" class="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1">城市 *</label>
+            <input type="text" id="add-city" placeholder="例如：台北" class="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm" />
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-bold text-stone-700">地圖座標 (緯度, 經度) *</label>
+            <button type="button" onclick="startPickMode()" class="text-xs text-teal-700 font-medium bg-teal-50 px-2 py-0.5 rounded border border-teal-200">📍 從世界地圖點選位置</button>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <input type="number" step="any" id="add-lat" placeholder="緯度 (例: 25.0724)" class="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm font-mono" />
+            <input type="number" step="any" id="add-lng" placeholder="經度 (例: 121.5248)" class="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm font-mono" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1.5">造訪狀態</label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="cursor-pointer">
+              <input type="radio" name="add-status" value="visited" checked class="peer hidden" />
+              <div class="py-2 px-3 rounded-lg border border-stone-300 text-center text-sm font-medium peer-checked:bg-teal-600 peer-checked:text-white">✓ 已經去過</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="add-status" value="wishlist" class="peer hidden" />
+              <div class="py-2 px-3 rounded-lg border border-stone-300 text-center text-sm font-medium peer-checked:bg-amber-500 peer-checked:text-white">★ 想去清單</div>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="p-4 bg-stone-50 border-t border-stone-200 flex justify-end gap-2">
+        <button onclick="closeAddModal()" class="px-4 py-2 text-sm text-stone-600">取消</button>
+        <button onclick="saveNewMuseum()" class="px-5 py-2 text-sm font-medium bg-stone-900 text-white rounded-lg">新增至地圖</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const defaultMuseums = [
+      {
+        id: 'm1', name: '臺中綠美圖 Taichung Green Museumbrary', country: '台灣', city: '台中',
+        lat: 24.1825, lng: 120.6548, visited: true,
+        exhibitions: [{ id: 'e1', title: '開館首展：建築與自然的流動邊界', date: '2025-12-13', summary: 'SANAA 設計的純白擴張網建築與中央公園綠意交融，美術館與圖書館共構的空間感極具穿透性。' }]
+      },
+      {
+        id: 'm2', name: '烏菲茲美術館 Uffizi Gallery', country: '義大利', city: '佛羅倫斯',
+        lat: 43.7678, lng: 11.2553, visited: true,
+        exhibitions: [{ id: 'e2', title: '文藝復興經典館藏常設展', date: '2024-07-18', summary: '親眼見到波提切利的《維納斯的誕生》與《春》，長廊窗外還能俯瞰老橋與阿諾河。' }]
+      },
+      { id: 'm3', name: '森美術館 Mori Art Museum', country: '日本', city: '東京', lat: 35.6605, lng: 139.7292, visited: false, exhibitions: [] },
+      { id: 'm4', name: '現代藝術博物館 MoMA', country: '美國', city: '紐約', lat: 40.7614, lng: -73.9776, visited: false, exhibitions: [] }
+    ];
+
+    let museums = [], currentFilter = 'all', selectedMuseumId = null, map = null, markersLayer = null, isPickMode = false;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const saved = localStorage.getItem('global_museum_atlas_v1');
+        museums = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(defaultMuseums));
+        if (!saved) localStorage.setItem('global_museum_atlas_v1', JSON.stringify(museums));
+      } catch (e) {
+        museums = JSON.parse(JSON.stringify(defaultMuseums));
+      }
+      initMap();
+      renderAll();
+    });
+
+    function saveData() { localStorage.setItem('global_museum_atlas_v1', JSON.stringify(museums)); }
+
+    function initMap() {
+      if (typeof L === 'undefined') {
+        document.getElementById('map').innerHTML = '<div class="p-8 text-center text-stone-500">地圖套件載入失敗，請檢查網路連線並重新整理。</div>';
+        return;
+      }
+      map = L.map('map', { center: [25.0, 20.0], zoom: 2, minZoom: 2, worldCopyJump: true });
+      const galleryLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap', className: 'gallery-tiles' });
+      const standardLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' });
+      galleryLayer.addTo(map);
+      L.control.layers({ "極簡畫廊底圖": galleryLayer, "標準地圖": standardLayer }, null, { position: 'topright' }).addTo(map);
+      markersLayer = L.layerGroup().addTo(map);
+
+      map.on('click', function(e) {
+        if (!isPickMode) return;
+        document.getElementById('add-lat').value = e.latlng.lat.toFixed(4);
+        document.getElementById('add-lng').value = e.latlng.lng.toFixed(4);
+        cancelPickMode();
+        document.getElementById('add-modal').classList.remove('hidden');
+      });
+      setTimeout(() => map.invalidateSize(), 300);
+      window.addEventListener('resize', () => map.invalidateSize());
+    }
+
+    function renderAll() {
+      document.getElementById('stat-total').textContent = museums.length;
+      const visited = museums.filter(m => m.visited).length;
+      document.getElementById('stat-visited').textContent = visited;
+      document.getElementById('stat-wishlist').textContent = museums.length - visited;
+      document.getElementById('stat-exhibitions').textContent = museums.reduce((s, m) => s + (m.exhibitions ? m.exhibitions.length : 0), 0);
+      renderMuseumList();
+      renderMapMarkers();
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      ['all', 'visited', 'wishlist'].forEach(f => {
+        document.getElementById(`filter-${f}`).className = f === filter
+          ? 'flex-1 py-1.5 text-xs font-medium rounded-md bg-stone-900 text-white'
+          : 'flex-1 py-1.5 text-xs font-medium rounded-md bg-white text-stone-600 border border-stone-200';
+      });
+      renderMuseumList();
+      renderMapMarkers();
+    }
+
+    function getFilteredMuseums() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      return museums.filter(m => {
+        if (currentFilter === 'visited' && !m.visited) return false;
+        if (currentFilter === 'wishlist' && m.visited) return false;
+        if (!q) return true;
+        return m.name.toLowerCase().includes(q) || m.country.toLowerCase().includes(q) || m.city.toLowerCase().includes(q) ||
+               (m.exhibitions || []).some(ex => ex.title.toLowerCase().includes(q) || (ex.summary && ex.summary.toLowerCase().includes(q)));
+      });
+    }
+
+    function renderMuseumList() {
+      const listEl = document.getElementById('museum-list');
+      const filtered = getFilteredMuseums();
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-12 text-stone-400 text-sm"><p class="mb-2">找不到符合條件的美術館</p><button onclick="openAddModal()" class="text-stone-700 underline text-xs">＋ 新增一間美術館</button></div>`;
+        return;
+      }
+      listEl.innerHTML = filtered.map(m => {
+        const badge = m.visited
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-teal-50 text-teal-700 border border-teal-200">✓ 已去過</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">★ 想去</span>`;
+        const exCount = (m.exhibitions || []).length;
+        const latestEx = exCount > 0 ? m.exhibitions[0].title : '尚未新增展覽紀錄';
+        return `
+          <div class="bg-white border border-stone-200 hover:border-stone-400 rounded-xl p-3.5 transition">
+            <div class="flex items-start justify-between gap-2 mb-1.5">
+              <span class="text-xs text-stone-500">${m.country} · ${m.city}</span>${badge}
+            </div>
+            <h3 onclick="openDetailModal('${m.id}')" class="font-bold text-stone-900 text-base mb-1.5 cursor-pointer hover:text-teal-800">${m.name}</h3>
+            <p class="text-xs text-stone-500 truncate mb-3">🖼️ ${exCount > 0 ? `已記錄 ${exCount} 檔展覽（最新：${latestEx}）` : latestEx}</p>
+            <div class="flex items-center justify-between pt-2 border-t border-stone-100 text-xs">
+              <button onclick="focusOnMap('${m.id}')" class="text-stone-600 hover:text-stone-900 font-medium">📍 地圖定位</button>
+              <button onclick="openDetailModal('${m.id}')" class="bg-stone-100 hover:bg-stone-200 text-stone-800 px-2.5 py-1 rounded-md font-medium">管理展覽與心得 →</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderMapMarkers() {
+      if (!markersLayer) return;
+      markersLayer.clearLayers();
+      getFilteredMuseums().forEach(m => {
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="w-7 h-7 rounded-full ${m.visited ? 'bg-teal-600' : 'bg-amber-500'} border-2 border-white text-white flex items-center justify-center text-xs font-bold shadow-md">${m.visited ? '✓' : '★'}</div>`,
+          iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14]
+        });
+        const marker = L.marker([m.lat, m.lng], { icon });
+        const statusTag = m.visited
+          ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-100 text-teal-800">✓ 已造訪</span>`
+          : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">★ 想去清單</span>`;
+        marker.bindPopup(`
+          <div class="p-3.5 font-sans">
+            <div class="flex items-center justify-between gap-2 mb-1"><span class="text-[11px] text-stone-500">${m.country} · ${m.city}</span>${statusTag}</div>
+            <div class="font-bold text-sm text-stone-900 mb-1.5">${m.name}</div>
+            <div class="text-xs text-stone-500 mb-3">累積展覽筆記：${(m.exhibitions || []).length} 筆</div>
+            <button onclick="openDetailModal('${m.id}')" class="w-full py-1.5 bg-stone-900 text-white text-xs font-medium rounded-lg">查看 / 新增展覽紀錄</button>
+          </div>`);
+        markersLayer.addLayer(marker);
+      });
+    }
+
+    function focusOnMap(id) {
+      const m = museums.find(item => item.id === id);
+      if (m && map) map.flyTo([m.lat, m.lng], 13, { duration: 1.2 });
+    }
+
+    function fitAllMarkers() {
+      if (map && museums.length > 0) map.fitBounds(L.latLngBounds(museums.map(m => [m.lat, m.lng])), { padding: [50, 50], maxZoom: 12 });
+    }
+
+    function openDetailModal(id) {
+      selectedMuseumId = id;
+      const m = museums.find(item => item.id === id);
+      if (!m) return;
+      document.getElementById('detail-name').textContent = m.name;
+      document.getElementById('detail-location').textContent = `${m.country} · ${m.city}`;
+      document.getElementById('detail-coords').textContent = `${m.lat}, ${m.lng}`;
+      updateDetailStatusBtn(m.visited);
+      renderExhibitionList(m);
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() { document.getElementById('detail-modal').classList.add('hidden'); selectedMuseumId = null; }
+
+    function updateDetailStatusBtn(visited) {
+      const btn = document.getElementById('detail-status-btn');
+      btn.className = visited
+        ? 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-teal-600 text-white'
+        : 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-500 text-white';
+      btn.textContent = visited ? '✓ 已去過（點擊切換為想去）' : '★ 想去清單（點擊標記為已去過）';
+    }
+
+    function toggleCurrentMuseumStatus() {
+      const m = museums.find(item => item.id === selectedMuseumId);
+      if (!m) return;
+      m.visited = !m.visited;
+      saveData(); updateDetailStatusBtn(m.visited); renderAll();
+    }
+
+    function renderExhibitionList(m) {
+      const exs = m.exhibitions || [];
+      document.getElementById('detail-ex-count').textContent = `共 ${exs.length} 檔展覽`;
+      document.getElementById('exhibition-list').innerHTML = exs.length === 0
+        ? `<div class="text-center py-6 bg-stone-50 rounded-xl text-xs text-stone-400">尚未新增任何展覽紀錄，快在上方新增你的第一篇觀展筆記吧！</div>`
+        : exs.map(ex => `
+          <div class="border border-stone-200 rounded-xl p-4 bg-white">
+            <div class="flex items-start justify-between gap-2 mb-1">
+              <h4 class="font-bold text-stone-900 text-sm">${ex.title}</h4>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-xs text-stone-400 font-mono">${ex.date || '未填日期'}</span>
+                <button onclick="deleteExhibition('${ex.id}')" class="text-xs text-stone-300 hover:text-red-500">✕</button>
+              </div>
+            </div>
+            <p class="text-xs text-stone-600 leading-relaxed whitespace-pre-line mt-2">${ex.summary || '（無摘要內容）'}</p>
+          </div>`).join('');
+    }
+
+    function addExhibition() {
+      const m = museums.find(item => item.id === selectedMuseumId);
+      const title = document.getElementById('ex-title').value.trim();
+      if (!m || !title) { if (!title) alert('請輸入展覽名稱！'); return; }
+      if (!m.exhibitions) m.exhibitions = [];
+      m.exhibitions.unshift({ id: 'ex_' + Date.now(), title, date: document.getElementById('ex-date').value, summary: document.getElementById('ex-summary').value.trim() });
+      if (!m.visited) { m.visited = true; updateDetailStatusBtn(true); }
+      document.getElementById('ex-title').value = '';
+      document.getElementById('ex-date').value = '';
+      document.getElementById('ex-summary').value = '';
+      saveData(); renderExhibitionList(m); renderAll();
+    }
+
+    function deleteExhibition(exId) {
+      const m = museums.find(item => item.id === selectedMuseumId);
+      if (!m || !confirm('確定要刪除這筆展覽紀錄嗎？')) return;
+      m.exhibitions = m.exhibitions.filter(e => e.id !== exId);
+      saveData(); renderExhibitionList(m); renderAll();
+    }
+
+    function deleteCurrentMuseum() {
+      if (!confirm('確定要刪除這間美術館及其所有展覽筆記嗎？')) return;
+      museums = museums.filter(m => m.id !== selectedMuseumId);
+      saveData(); closeDetailModal(); renderAll();
+    }
+
+    function openAddModal() {
+      ['preset-select', 'add-name', 'add-country', 'add-city', 'add-lat', 'add-lng'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('add-modal').classList.remove('hidden');
+    }
+
+    function closeAddModal() { document.getElementById('add-modal').classList.add('hidden'); }
+
+    function applyPreset() {
+      const val = document.getElementById('preset-select').value;
+      if (!val) return;
+      const [name, country, city, lat, lng] = val.split('|');
+      document.getElementById('add-name').value = name;
+      document.getElementById('add-country').value = country;
+      document.getElementById('add-city').value = city;
+      document.getElementById('add-lat').value = lat;
+      document.getElementById('add-lng').value = lng;
+    }
+
+    function startPickMode() {
+      isPickMode = true;
+      document.getElementById('add-modal').classList.add('hidden');
+      document.getElementById('pick-mode-banner').classList.remove('hidden');
+      document.getElementById('map').style.cursor = 'crosshair';
+    }
+
+    function cancelPickMode() {
+      isPickMode = false;
+      document.getElementById('pick-mode-banner').classList.add('hidden');
+      document.getElementById('map').style.cursor = '';
+      document.getElementById('add-modal').classList.remove('hidden');
+    }
+
+    function saveNewMuseum() {
+      const name = document.getElementById('add-name').value.trim();
+      const country = document.getElementById('add-country').value.trim();
+      const city = document.getElementById('add-city').value.trim();
+      const lat = parseFloat(document.getElementById('add-lat').value);
+      const lng = parseFloat(document.getElementById('add-lng').value);
+      const visited = document.querySelector('input[name="add-status"]:checked').value === 'visited';
+      if (!name || !country || !city || isNaN(lat) || isNaN(lng)) { alert('請完整填寫美術館名稱、國家、城市與正確的經緯度座標！'); return; }
+      const newMuseum = { id: 'm_' + Date.now(), name, country, city, lat, lng, visited, exhibitions: [] };
+      museums.unshift(newMuseum);
+      saveData(); closeAddModal(); renderAll(); focusOnMap(newMuseum.id);
+    }
+
+    function toggleDataMenu() { document.getElementById('data-menu').classList.toggle('hidden'); }
+
+    function exportData() {
+      const a = document.createElement('a');
+      a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(museums, null, 2));
+      a.download = `museum-atlas-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      toggleDataMenu();
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (Array.isArray(imported)) { museums = imported; saveData(); renderAll(); alert('備份資料匯入成功！'); }
+        } catch (err) { alert('讀取 JSON 檔案失敗。'); }
+      };
+      reader.readAsText(file);
+      toggleDataMenu();
+    }
+
+    function resetDemoData() {
+      if (!confirm('確定要重設回預設範例資料嗎？')) return;
+      museums = JSON.parse(JSON.stringify(defaultMuseums));
+      saveData(); renderAll(); toggleDataMenu();
+    }
+  </script>
+</body>
+</html>
